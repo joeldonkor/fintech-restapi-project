@@ -1,3 +1,5 @@
+from urllib import request
+
 from django.http import JsonResponse
 from django.http import HttpResponse
 from authentication.models import Customers, DeveloperApps, OauthAccessTokens
@@ -11,6 +13,7 @@ import re
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from django.contrib.auth.hashers import check_password
 
 
 # Create your views here.
@@ -35,11 +38,11 @@ def register(request):
         }, status=405)
 
     customer_type = 'individual'
-    first_name = request.POST.get('first_name').strip()
-    last_name = request.POST.get('last_name').strip()
-    email = request.POST.get('email').strip()
-    phone_number = request.POST.get('phone_number').strip()
-    plain_password = request.POST.get('password').strip()
+    first_name = request.data.get('first_name').strip()
+    last_name = request.data.get('last_name').strip()
+    email = request.data.get('email').strip()
+    phone_number = request.data.get('phone_number').strip()
+    plain_password = request.data.get('password').strip()
 
     # Required fields check
     if not (first_name and last_name and email and plain_password):
@@ -99,8 +102,8 @@ def signin(request):
     except ValueError:
         body = {}
 
-    email = (request.POST.get('email') or body.get('email') or '').strip()
-    plain_password = (request.POST.get('password') or body.get('password') or '').strip()
+    email = (request.data.get('email') or body.get('email') or '').strip()
+    plain_password = (request.data.get('password') or body.get('password') or '').strip()
 
     if not (email and plain_password):
         return Response({
@@ -121,14 +124,14 @@ def signin(request):
             "instance": request.path
         }, status=404)
 
-    if not customer.check_password(plain_password):
-        return Response({
-            "type": "https://httpstatuses.com/401",
-            "title": "Unauthorized",
-            "status": 401,
-            "detail": "Invalid email or password.",
-            "instance": request.path
-        }, status=401)
+    if not check_password(plain_password, customer.password):
+      return Response({
+        "type": "https://httpstatuses.com/401",
+        "title": "Unauthorized",
+        "status": 401,
+        "detail": "Invalid email or password.",
+        "instance": request.path
+    }, status=401)
 
     refresh = RefreshToken.for_user(customer)
     return Response({
