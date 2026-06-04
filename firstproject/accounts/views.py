@@ -1,5 +1,5 @@
-from django.shortcuts import render
 from .models import Accounts
+from authentication.models import Customers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -18,12 +18,11 @@ def generate_unique_account_number():
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def create_account(request):
-    # Implementation for creating an account
-    
-    first_name = Accounts.objects.get(id=request.user.id).first_name
-    last_name = Accounts.objects.get(id=request.user.id).last_name
-    account_type = request.POST.get('account_type').strip()
-    currency = request.POST.get('currency').strip()
+    customer = request.user  # request.user is now the Customers instance
+    first_name = customer.first_name
+    last_name = customer.last_name
+    account_type = request.data.get('account_type', '').strip()
+    currency = request.data.get('currency', '').strip()
 
     if not (account_type and currency):
         return Response({
@@ -36,7 +35,7 @@ def create_account(request):
     
     try:
         account = Accounts.objects.create(
-            customer=request.user,
+            customer=customer,
             account_number=generate_unique_account_number(),
             account_type=account_type,
             currency=currency

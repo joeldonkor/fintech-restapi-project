@@ -1,19 +1,12 @@
-from urllib import request
-
-from django.http import JsonResponse
-from django.http import HttpResponse
 from authentication.models import Customers, DeveloperApps, OauthAccessTokens
-from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.views.decorators.csrf import csrf_exempt
-from django.views import View
 import json
 import re
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
-from django.contrib.auth.hashers import check_password
 
 
 # Create your views here.
@@ -66,18 +59,15 @@ def register(request):
     if len(plain_password) < 8:
         return Response({'error': 'Password must be at least 8 characters long'}, status=400)
 
-    # Hash the password
-    password = make_password(plain_password)
-
     # Create customer with error handling
     try:
-        customer = Customers.objects.create(
+        customer = Customers.objects.create_user(
+            email=email,
+            password=plain_password,
             customer_type=customer_type,
             first_name=first_name,
             last_name=last_name,
-            email=email,
             phone_number=phone_number,
-            password=password
         )
     except Exception as e:
         return Response({'error': f'Registration failed: {str(e)}'}, status=400)
@@ -124,7 +114,7 @@ def signin(request):
             "instance": request.path
         }, status=404)
 
-    if not check_password(plain_password, customer.password):
+    if not customer.check_password(plain_password):
       return Response({
         "type": "https://httpstatuses.com/401",
         "title": "Unauthorized",
